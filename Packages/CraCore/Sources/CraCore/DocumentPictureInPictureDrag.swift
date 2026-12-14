@@ -17,9 +17,10 @@ public struct DocumentPictureInPictureDrag: Equatable, Sendable {
 
     public init() {}
 
-    /// The window moved; `buttonDown`: the left mouse button was held when it did.
-    public mutating func moved(buttonDown: Bool) {
-        if buttonDown { isDragging = true }
+    /// The window moved; `buttonDown`: the left mouse button was held when it did. `byCra`: Cra moved it itself (a call's
+    /// window docked in the sidebar following the browser window the user drags), which is never the user's drag.
+    public mutating func moved(buttonDown: Bool, byCra: Bool = false) {
+        if buttonDown, !byCra { isDragging = true }
     }
 
     /// The button came up with the window at `frame`. Where it slides to, or nil when it wasn't

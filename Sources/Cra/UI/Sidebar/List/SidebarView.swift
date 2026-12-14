@@ -76,6 +76,8 @@ final class SidebarView: NSView {
     // sidebar left, so where the pointer is now decides, and a floating sidebar shows its controls at once (#1331).
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        // Into the floating panel or back: the docked call's window follows the sidebar or floats (#ideas).
+        DocumentPictureInPictureDock.shared.register(self)
         if let w = window {
             pointerOver = bounds.contains(convert(PointerHover.pointer(w), from: nil))
         } else {
@@ -110,6 +112,11 @@ final class SidebarView: NSView {
     private let pager: SpacePagerView
     private let trayHost: DownloadsTrayView
     private let player: NowPlayingTrayView
+    /// Where the player's room ended at the last layout, and the column's size then: a call's window docked in the
+    /// sidebar sits on that line (DockedCallWindow).
+    private var callDockPlayerBottom: CGFloat = 0
+    private var callDockColumnSize: CGSize = .zero
+    private var lastCallDockSetting = false
     private let trayMask = CAGradientLayer()
     /// Whether the space pages' mask is still catching up with the column's size, which shows the next space's
     /// column past the column's edge (PagerMask, #679), for cra.log.
@@ -267,6 +274,44 @@ final class SidebarView: NSView {
 
     /// cra://debug's readout of the now-playing cards' fill (Ideas #366).
     var debugPlayerFill: String { player.debugFillHex }
+
+    // MARK: A call's window docked in the sidebar (DocumentPictureInPictureDock)
+
+    /// The view the docked frame is measured in: the column the player is laid out in.
+    var callDockColumn: NSView { tabs }
+
+    /// Where a call's window docks in this sidebar's column, or nil when it would float: the setting is off, the sidebar
+    /// isn't docked in its browser window (hidden, floating, the Library in its place, full screen), Cra isn't in front, or there's no
+    /// room for Chromium's smallest window.
+    func callDockArea() -> CGRect? {
+        let shown = (window?.windowController as? MainWindowController)?.sidebarDocked == true && ui.libraryPage == nil
+            && window?.isMiniaturized == false && window?.styleMask.contains(.fullScreen) == false
+        return DockedCallWindow.frame(enabled: store.settings.dockCallWindowInSidebar, sidebarShown: shown, appActive: NSApp.isActive,
+                                      columnWidth: callDockColumnSize.width, columnHeight: callDockColumnSize.height,
+                                      playerBottom: callDockPlayerBottom,
+                                      chosenHeight: store.prefs.dockedCallWindowHeight.map { CGFloat($0) })
+    }
+
+    /// The docked call's window resized by the user to `height`: the height kept for it from now on (nil: its own).
+    func keepCallDockHeight(_ height: CGFloat) -> CGFloat? {
+        let kept = DockedCallWindow.chosenHeight(height, columnWidth: callDockColumnSize.width, columnHeight: callDockColumnSize.height)
+        store.prefs.dockedCallWindowHeight = kept.map { Double($0) }
+        return kept
+    }
+
+    /// Settings ▸ Advanced ▸ "Keep a call's window in the sidebar".
+    var callDockEnabled: Bool { store.settings.dockCallWindowInSidebar }
+
+    /// `docPip`'s word on this sidebar when the call's window floats.
+    var callDockReadout: String {
+        let docked = (window?.windowController as? MainWindowController)?.sidebarDocked
+        return "docked=\(docked.map { $0 ? 1 : 0 } ?? -1) library=\(ui.libraryPage == nil ? 0 : 1) setting=\(store.settings.dockCallWindowInSidebar ? 1 : 0)"
+            + " column=\(Int(callDockColumnSize.width))x\(Int(callDockColumnSize.height)) playerBottom=\(Int(callDockPlayerBottom))"
+    }
+
+    /// The docked window came, went or moved: the list gives it room or takes it back.
+    func callDockChanged() { needsLayout = true }
+
     var debugPlayerLastHiddenFill: String { player.debugLastHiddenFill ?? "none" }
     /// cra://debug's readout of the player's cards, front first (Discussion #761).
     var debugPlayerCards: [String] { player.debugCards }
@@ -293,6 +338,7 @@ final class SidebarView: NSView {
             _ = SidebarGlassSetting.shared.isOn
             _ = ReduceTransparency.shared.isOn
             bannerHeight = UpdateBannerView.preferredHeight
+            _ = store.settings.dockCallWindowInSidebar
             return (space, ui.libraryPage, ui.downloadsListOpen, DownloadHistory.shared.recent(incognito: ui.isIncognito).count)
         } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
@@ -301,6 +347,11 @@ final class SidebarView: NSView {
         let playerLook = (tint: store.settings.nowPlayingTint, glass: SidebarGlassSetting.shared.isOn,
                           reduceTransparency: ReduceTransparency.shared.isOn)
         player.setStyle(store.settings.nowPlayingStyle)
+        // Settings ▸ Advanced ▸ "Keep a call's window in the sidebar" turned on or off: the call's window docks or floats.
+        if store.settings.dockCallWindowInSidebar != lastCallDockSetting {
+            lastCallDockSetting = store.settings.dockCallWindowInSidebar
+            DocumentPictureInPictureDock.shared.settingChanged()
+        }
         let changingSpace = lastSpaceID != nil && space.id != lastSpaceID
         let theme = ui.shownTheme(of: space)
         let paletteChanged = lastSpaceID == nil || theme.shown != shownTheme || changingSpace
@@ -672,9 +723,19 @@ final class SidebarView: NSView {
         dock.frame = NSRect(x: 10, y: b.height - 6 - dockH, width: b.width - 20, height: dockH)
         let bannerTop = b.height - 6 - dockH - 8 - bannerHeight
         bannerHost.frame = NSRect(x: 0, y: bannerTop, width: b.width, height: bannerHeight)
+        // A call's window docked over the player (DockedCallWindow) stands in for its card and takes its room from the
+        // list; the cards rest above it.
+        let callDock = DocumentPictureInPictureDock.shared.frame(in: self)
+        let callDockRoom = DockedCallWindow.reservedHeight(callDock)
+        player.hidesCallCards = callDock != nil
+        if callDockPlayerBottom != bannerTop || callDockColumnSize != b.size {
+            callDockPlayerBottom = bannerTop
+            callDockColumnSize = b.size
+            DocumentPictureInPictureDock.shared.queueRefresh()
+        }
         // The player rests where the list ends and takes that room from it; opened, it grows over the list.
-        player.frame = NSRect(x: 0, y: th, width: b.width, height: max(0, bannerTop - th))
-        let listBottom = bannerTop - player.restHeight
+        player.frame = NSRect(x: 0, y: th, width: b.width, height: max(0, bannerTop - callDockRoom - th))
+        let listBottom = bannerTop - callDockRoom - player.restHeight
         // While a space is being made its page stands where the column was, and the column is off to the left.
         pager.frame = NSRect(x: creationHost != nil ? -b.width * (1 - creationPull) : 0, y: th, width: b.width, height: max(0, listBottom - th))
         creationClip?.frame = creationFrame

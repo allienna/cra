@@ -295,12 +295,14 @@ struct SharingTests {
         s.folderCards = true
         s.swipeBetweenSpaces = false
         s.autoPictureInPictureOnSpaceSwitch = true
+        s.dockCallWindowInSidebar = true
         s.sidebarSide = .right
         s.tabHeight = AppSettings().tabHeight + 4
         let changed = UsageStats.changedSettings(s)
         #expect(changed["folderCards"] == "true")
         #expect(changed["swipeBetweenSpaces"] == "false")
         #expect(changed["autoPictureInPictureOnSpaceSwitch"] == "true")
+        #expect(changed["dockCallWindowInSidebar"] == "true")
         #expect(changed["sidebarSide"] == "right")
         #expect(changed["tabHeight"] != nil)
     }

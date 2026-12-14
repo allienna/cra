@@ -1471,6 +1471,8 @@ final class BrowserManager: NSObject, @preconcurrency CraBrowserDelegate, WebKit
                 for step in 1...19 {
                     self.clock.after(Double(step) * 0.05) {
                         watch.look(at: step * 50, windows: DocumentPictureInPictureSpring.windows().count)
+                        // The call's window may dock in the sidebar as soon as it's up (DocumentPictureInPictureDock).
+                        DocumentPictureInPictureDock.shared.queueRefresh()
                     }
                 }
                 self.clock.after(1) { [weak self, weak rt] in

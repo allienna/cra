@@ -420,6 +420,12 @@ built release app with a test profile. Note anything that fails in the release's
   sidebar player shows the call's card (the tab's icon, a microphone and a camera). Its microphone
   mutes Meet and shows `mic.slash`; Meet's own mute button changes the card too; its camera turns
   Meet's camera off (`video.slash.fill`). Leaving the call removes the card.
+- **Call window in the sidebar (Ideas, not in Arc):** with Settings ▸ Advanced ▸ "Keep a call's window in the sidebar"
+  on, in a real Meet call with automatic picture-in-picture on, switch to another tab: Meet's window sits at the bottom
+  of the sidebar, the cards' width, and the participants and Meet's buttons are readable and work at that size. The
+  call's card is gone, a music card rests above the window, and the tab list ends above both. Move and resize the
+  browser window: it follows. Switch to another app: it floats over it where Meet first put it; back in Cra, it docks
+  again. Drag it out by its top bar: it stays where it's let go. Hide the sidebar (⌘S): it floats.
 - **#134:** with another app in front, the PiP edges show resize cursors, and a click on play
   doesn't move the window.
 - **#516:** on a trackpad, swipe the PiP with two fingers hard into each edge of the screen, into

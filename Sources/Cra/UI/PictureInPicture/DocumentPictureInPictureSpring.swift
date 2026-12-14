@@ -42,8 +42,10 @@ final class DocumentPictureInPictureSpring {
         let id = ObjectIdentifier(window)
         guard flights[id] == nil, Self.isDocumentWindow(window) else { return }
         var drag = drags[id] ?? DocumentPictureInPictureDrag()
-        drag.moved(buttonDown: buttonDown)
+        drag.moved(buttonDown: buttonDown, byCra: DocumentPictureInPictureDock.shared.isPlacing)
         drags[id] = drag
+        // Dragged out of the sidebar, a docked call's window stays where it's let go (DocumentPictureInPictureDock).
+        if drag.isDragging { DocumentPictureInPictureDock.shared.dragged(window) }
         guard drag.isDragging, release == nil else { return }
         // The system drags the window and keeps the mouse-up to itself: watch the button.
         release = Timer.scheduledTimer(withTimeInterval: 1.0 / 60, repeats: true) { _ in
@@ -114,6 +116,7 @@ final class DocumentPictureInPictureSpring {
             let s = (w.screen ?? NSScreen.main)?.frame.origin ?? .zero
             return " frame=\(Int(w.frame.minX - s.x)),\(Int(w.frame.minY - s.y)),\(Int(w.frame.width)),\(Int(w.frame.height)) onScreen=\(PictureInPictureLayout.landing(afterDropping: w.frame, displays: displays) == nil ? 1 : 0) at=\(Int(w.frame.minX)),\(Int(w.frame.minY)) on \(w.screen?.localizedName ?? "no screen")"
                 + " seen=\(w.occlusionState.contains(.visible) ? 1 : 0) space=\(w.isOnActiveSpace ? 1 : 0)"
+                + DocumentPictureInPictureDock.shared.readout(w)
         }.joined()
     }
 

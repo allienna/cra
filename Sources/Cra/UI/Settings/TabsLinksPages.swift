@@ -151,6 +151,10 @@ struct BehaviorPage: View {
                     SettingsCardDivider()
                     SettingsTileRow("Also when you switch to another space", symbol: "square.stack", tile: .purple,
                                     isOn: $store.settings.autoPictureInPictureOnSpaceSwitch)
+                    // Not in Arc: a call's window (Google Meet's) sits at the bottom of the sidebar, over the player.
+                    SettingsCardDivider()
+                    SettingsTileRow("Keep a call’s window in the sidebar", symbol: "video.bubble", tile: .purple,
+                                    isOn: $store.settings.dockCallWindowInSidebar)
                 }
             }
             .padding(.top, 9)

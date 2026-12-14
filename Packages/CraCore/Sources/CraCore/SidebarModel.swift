@@ -796,6 +796,9 @@ public struct AppSettings: Codable, Equatable {
     /// GitHub #1044, not in Arc: a playing video goes into its automatic Picture in Picture on a space switch too, not
     /// only on a tab switch (AutoPictureInPictureMoment). Off, as Arc (#703).
     public var autoPictureInPictureOnSpaceSwitch: Bool = false
+    /// Not in Arc: a call's Document Picture in Picture window (Google Meet's) is kept at the bottom of the sidebar,
+    /// over the player cards, while Cra is in front (DockedCallWindow). Off: it floats where Chromium puts it, as in Arc.
+    public var dockCallWindowInSidebar: Bool = false
     /// Discord #ideas (9 Dec 2026), not in Arc: a page's own full screen (a video's) goes into a window of its own on its
     /// own Space, and the browser window stays as it was (FullscreenVideoSpaces). Off, as in Arc.
     public var fullscreenVideosOwnSpace: Bool = false
@@ -1308,6 +1311,9 @@ public struct WindowPrefs: Codable, Equatable {
     }
     /// Last Little Window size (Arc: LittleBrowserWindow_size).
     public var littleWindowSize: String?
+    /// The height a call's window docked in the sidebar was last given by its top edge (DockedCallWindow, not in Arc);
+    /// nil: its 16:10 height.
+    public var dockedCallWindowHeight: Double?
     /// The sidebar as it was last hidden or shown (⌘S, a drag of its edge), in any window: what a new
     /// window opens with, incognito and Blank Windows too. Arc's sidebarViewPreferences.sidebarMode (#644).
     public var sidebarVisibleInNewWindows = true
@@ -1406,6 +1412,7 @@ extension AppSettings {
         extensionPopupsAttachedToIcon = try c.decodeIfPresent(Bool.self, forKey: .extensionPopupsAttachedToIcon) ?? false
         autoPictureInPicture = try c.decodeIfPresent(Bool.self, forKey: .autoPictureInPicture) ?? true
         autoPictureInPictureOnSpaceSwitch = try c.decodeIfPresent(Bool.self, forKey: .autoPictureInPictureOnSpaceSwitch) ?? false
+        dockCallWindowInSidebar = try c.decodeIfPresent(Bool.self, forKey: .dockCallWindowInSidebar) ?? false
         fullscreenVideosOwnSpace = try c.decodeIfPresent(Bool.self, forKey: .fullscreenVideosOwnSpace) ?? false
         autoPictureInPictureSites = (try? c.decodeIfPresent([String: Bool].self, forKey: .autoPictureInPictureSites)) ?? [:]
         let old = try decoder.container(keyedBy: LegacyKeys.self)
@@ -1600,6 +1607,7 @@ extension WindowPrefs {
                                      sidebarVisible: try legacy.decodeIfPresent(Bool.self, forKey: .sidebarVisible) ?? true)]
         }
         littleWindowSize = try c.decodeIfPresent(String.self, forKey: .littleWindowSize)
+        dockedCallWindowHeight = try? c.decodeIfPresent(Double.self, forKey: .dockedCallWindowHeight)
         // Files from before #644 carry no choice: the first saved window's sidebar stands in for it.
         sidebarVisibleInNewWindows = try c.decodeIfPresent(Bool.self, forKey: .sidebarVisibleInNewWindows)
             ?? windows.first?.sidebarVisible ?? true

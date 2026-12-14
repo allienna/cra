@@ -216,6 +216,10 @@ final class NowPlayingTrayView: NSView {
     /// The number of cards changed: the sidebar gives the list more or less room.
     var onCountChange: (() -> Void)?
     var shownCount: Int { order.count }
+    /// A call's window docked over the player (DockedCallWindow) stands in for the call's card.
+    var hidesCallCards = false {
+        didSet { if hidesCallCards != oldValue { observe() } }
+    }
     /// The room the resting player takes from the tab list.
     var restHeight: CGFloat { layoutStyle.restHeight(cards: order.count) }
 
@@ -301,7 +305,7 @@ final class NowPlayingTrayView: NSView {
                 guard case .agent(let tab) = item else { return nil }
                 return ui.agentCards.first { $0.tab == tab }
             }
-            return ui.nowPlaying.shown.map { e in
+            return ui.nowPlaying.shown.filter { !hidesCallCards || $0.call == nil }.map { e in
                 let item = store.item(e.id)
                 let icon = favicons.image(forKey: item?.tab?.iconKey)
                 // What's playing: the page's own title (a video's name), not a favorite's or a

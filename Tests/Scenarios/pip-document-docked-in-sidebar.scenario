@@ -1,0 +1,45 @@
+# Settings ▸ Advanced ▸ "Keep a call's window in the sidebar" (Ideas, not in Arc): a Document Picture in Picture window
+# (Google Meet's call window is one) sits at the bottom of the sidebar, over the player, the cards' width (328 pt sidebar:
+# 312 × 195 pt, 8 pt in) while Cra is in front. With another app in front it floats where Chromium put it, and comes back
+# when Cra does; pulled up by its top edge it grows and keeps that height; dragged away by its top bar it stays where
+# it was let go.
+requires real-mac passes on a Mac; Document PiP windows don't read back on GitHub's virtual Mac (see pip-document-window)
+requires screen
+env CRA_TEST_BACKGROUND=0
+pace 0.5
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "dockCallWindowInSidebar": true}
+cra://debug?activate=1
+wait 1
+cra://open?url=file://${FIXTURES}/Pages/video.html
+expect-log loaded file:
+wait 2
+# Cra in front as the window opens: it docks only then.
+cra://debug?activate=1
+wait 1
+cra://debug?cdp=Runtime.evaluate&params={"expression":"documentPictureInPicture.requestWindow({width:400,height:240}).then(w=>{w.document.body.append(document.getElementById('v'));return 'docpip:open'})","awaitPromise":true,"userGesture":true}
+expect-log Cra cdp Runtime.evaluate .*"value":"docpip:open"
+wait 2
+expect-log pip: call window docked in the sidebar at 8,\d+ 312×195
+cra://debug?docPip=docked
+expect-log Cra docPip docked: windows=1 .* docked=1 inWindow=8,\d+,312,195
+# Another app in front: it floats where Chromium opened it.
+cra://debug?deactivate=1
+wait 2
+cra://debug?docPip=away
+expect-log Cra docPip away: windows=1 .* docked=0
+cra://debug?activate=1
+wait 2
+cra://debug?docPip=back
+expect-log Cra docPip back: windows=1 .* docked=1 inWindow=8,\d+,312,195
+# Its top edge pulled up: it grows upward, keeps the sidebar's width and its bottom, and keeps that height.
+cra://debug?docPipResize=420
+expect-log pip: docked call window resized to 420 pt high, keeps 420 pt
+wait 1
+cra://debug?docPip=taller
+expect-log Cra docPip taller: windows=1 .* docked=1 inWindow=8,\d+,312,420
+# Dragged out of the sidebar, it stays free.
+cra://debug?docPipDrop=left
+expect-log pip: docked call window dragged out of the sidebar
+wait 2
+cra://debug?docPip=dragged
+expect-log Cra docPip dragged: windows=1 frame=10,.* docked=0

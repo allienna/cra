@@ -208,6 +208,9 @@ extension MainWindowController {
                 shell.animateSidebar(visible: lastSidebarVisible, floating: heldOpen, fullscreen: shell.contentFullscreen, width: shell.sidebarWidth)
             }
             floatingSidebar?.sidebarVisibilityChanged()
+            // A call's window docked in the sidebar floats as the sidebar hides, and docks again once it's back in place.
+            DocumentPictureInPictureDock.shared.queueRefresh()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { DocumentPictureInPictureDock.shared.queueRefresh() }
         }
         holdSidebarOpenIfEmpty()
         if CGFloat(store.prefs.sidebarWidth) != lastSidebarWidth {

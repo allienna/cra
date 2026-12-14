@@ -543,6 +543,8 @@ extension AppDelegate {
         // pipAx=<label>: what accessibility answers for the Picture in Picture windows and the main window.
         if let label = dict["pipAx"] { CraLog.note(PictureInPictureAccessibility.readout(label, main: main.window)); return true }
         if let edge = dict["docPipDrop"] { DocumentPictureInPictureSpring.shared.debugDrop(edge); return true }
+        // docPipResize=<height>: the docked call window's top edge pulled to that height, then let go.
+        if let h = dict["docPipResize"].flatMap(Double.init) { DocumentPictureInPictureDock.shared.debugResize(CGFloat(h)); return true }
         if let count = dict["pipClick"].flatMap(Int.init) { PictureInPictureChrome.shared.debugClick(count, behind: dict["behind"] == "1"); return true }
         if dict["pipPoint"] != nil { CraLog.note("pip point: \(PictureInPictureChrome.shared.debugPoint())"); return true }
         if let at = dict["pipSeek"].flatMap(Double.init) { PictureInPictureChrome.shared.debugSeek(at); return true }
